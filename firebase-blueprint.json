@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0",
+  "databaseType": "firestore-enterprise",
+  "accessModel": "server-side-writes-owner-readonly",
+  "collections": [
+    "users",
+    "agents",
+    "agent_roles",
+    "agent_permissions",
+    "projects",
+    "tasks",
+    "approvals",
+    "conversations",
+    "agent_memory",
+    "reports",
+    "files",
+    "bug_reports",
+    "test_results",
+    "clients",
+    "leads",
+    "proposals",
+    "invoices",
+    "payment_records",
+    "notifications",
+    "activity_logs",
+    "api_usage",
+    "budget_records",
+    "system_settings"
+  ],
+  "notes": "All writes are strictly performed by the centralized FastAPI backend via Admin SDK after ApprovalEngine and RBAC verification. Direct browser writes are denied."
+}

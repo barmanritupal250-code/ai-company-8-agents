@@ -1,0 +1,83 @@
+name: Build 8-Agent AI Company Android APK
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-and-build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run 14 backend & security unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Sync latest unified frontend into Android assets
+        run: python scripts/sync_android_assets.py
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android API 35 platform & build tools
+        run: yes | sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Setup Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build Android APK (all 8 agents bundled)
+        working-directory: android
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Prepare versioned APK artifact
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/AI-Company-8-Agents-v1.0.0.apk
+          ls -lh dist/AI-Company-8-Agents-v1.0.0.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI-Company-8-Agents-APK
+          path: dist/AI-Company-8-Agents-v1.0.0.apk
+          retention-days: 90
+
+      - name: Publish GitHub Release with direct APK download
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: "AI Company 8-Agent Command Center APK v1.0.0"
+          body: |
+            Single unified Android APK containing **1 Owner Dashboard + 1 AI CEO + 7 Specialized Agents** (all 24 pages).
+
+            ### Install on Redmi 13 Android
+            1. Download **`AI-Company-8-Agents-v1.0.0.apk`** below.
+            2. Tap the downloaded APK and allow **Install unknown apps** if prompted.
+            3. Open **AI Company** — works immediately offline in **Safe Mode** with all 8 agents, CEO gate, single-use Owner approvals, Emergency Stop, memory, and audit logs.
+
+            > **Security note:** Zero API keys are embedded inside this APK. Connect a live cloud backend URL or AI provider only when you explicitly choose to.
+          files: dist/AI-Company-8-Agents-v1.0.0.apk
+          draft: false
+          prerelease: false
